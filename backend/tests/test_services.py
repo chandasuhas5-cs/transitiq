@@ -78,3 +78,19 @@ def test_simulation_reports_only_calculated_changes(app):
     assert more["delta"]["avg_wait_mins"] < 0 and more["delta"]["operating_cost_inr"] > 0
     with pytest.raises(ValueError):
         simulation.run(simulation.Scenario(demand_multiplier=50))
+
+
+def test_relief_dispatch_alert_reaches_passengers(app):
+    from app.services import dispatch_service, passenger
+    from app.core import security
+    from tests.conftest import make_user
+    recs = dispatch_service.recommendations()["recommendations"]
+    assert recs, "expected at least one relief recommendation"
+    rec = recs[0]
+    op = security.get_user(make_user(roles=("operator", "passenger"))[0])
+    rider_id = make_user()[0]
+    dispatch_service.approve(op, rec["route_id"], rec["bus_id"])
+    after = dispatch_service.recommendations()["recommendations"]
+    assert not any(r["route_id"] == rec["route_id"] and r["bus_id"] == rec["bus_id"] for r in after)
+    msgs = [a for a in passenger.alerts_for(rider_id) if a["kind"] == "relief_dispatch"]
+    assert msgs and msgs[0]["route_id"] == rec["route_id"]

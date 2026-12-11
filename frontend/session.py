@@ -49,9 +49,8 @@ class Ctx:
             ui.notify("You don't have permission for that action.", type="negative")
             return None
         if recent and not security.is_recent(s):
-            ui.notify("Please confirm it's you before this sensitive action.", type="warning",
-                      actions=[{"label": "Verify", "color": "cyan",
-                                ":handler": f"() => window.location = '/reauth?next={next_url}'"}])
+            ui.notify("For safety, please confirm it's you, then try again.", type="warning")
+            ui.navigate.to(f"/reauth?next={next_url}")
             return None
         self.session = s
         return s["user"]

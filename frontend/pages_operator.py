@@ -233,7 +233,8 @@ def confirm_dispatch(ctx: Ctx, rec: dict) -> None:
                 ui.notify(str(exc), type="warning")
             else:
                 ui.notify(f"{res['dispatched']} dispatched. New expected wait ≈ {res['new_wait_mins']} min; "
-                          f"{res['passengers_alerted']} rider(s) alerted.", type="positive")
+                          "alert posted to all passengers" + (f" ({res['passengers_alerted']} with bookings notified directly)."
+                                                          if res['passengers_alerted'] else "."), type="positive")
             dlg.close()
             recs_view.refresh()
             fleet_view.refresh()

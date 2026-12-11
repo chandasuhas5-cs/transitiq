@@ -67,6 +67,7 @@ def passenger_page(request: Request):
                             bookings(ctx)
                         with ui.tab_panel(t_alert):
                             defer(alerts, ctx)
+                            ui.timer(30, alerts.refresh)
             # ------------------------------------------------------------ map
             with ui.column().classes("flex-1 min-w-[300px] w-full gap-2 lg:sticky lg:top-20"):
                 map_view(MAP_ID)
@@ -171,6 +172,10 @@ def route_panel(ctx: Ctx) -> None:
                                 .props("dense outline no-caps color=cyan size=sm")
                             ui.label(f"{leg['from']} → {leg['to']} ({leg['stops']} stops)").classes("text-sm truncate")
                             crowd_badge(leg["crowding"])
+                            if opt["transfers"]:
+                                ui.button("Book", icon="confirmation_number",
+                                          on_click=lambda l=leg: book(ctx, l["route_id"], l["from_stop_id"], l["to_stop_id"])) \
+                                    .props("flat dense no-caps color=cyan size=sm")
                     if not opt["transfers"]:
                         leg = opt["legs"][0]
                         ui.button("Book this trip", icon="confirmation_number",

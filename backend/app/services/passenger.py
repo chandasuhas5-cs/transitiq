@@ -4,10 +4,11 @@ from __future__ import annotations
 import re
 import secrets
 from collections import defaultdict
+from datetime import timedelta
 from functools import lru_cache
 
 from app.algorithms.smart_transit_dispatch import Booking as EngineBooking, BookingStatus
-from app.database.db import get_conn, iso, one, rows, transaction
+from app.database.db import get_conn, iso, one, rows, transaction, utcnow
 from app.services import dispatch_service, network, queue_model
 
 TRANSFER_PENALTY_MINS = 5.0  # assumption: walking/transfer overhead
@@ -190,9 +191,12 @@ def bus_pulse(stop_id: str) -> dict:
 
 def alerts_for(user_id: int) -> list[dict]:
     with get_conn() as conn:
+        since = iso(utcnow() - timedelta(hours=24))
         stored = rows(conn, """SELECT id, route_id, stop_id, kind, message, created_at FROM alerts
-                               WHERE user_id=? OR (user_id IS NULL AND kind IN ('service_delay','stop_notice'))
-                               ORDER BY id DESC LIMIT 30""", (user_id,))
+                               WHERE (user_id=? AND kind <> 'relief_dispatch')
+                                  OR (user_id IS NULL AND kind IN ('service_delay','stop_notice'))
+                                  OR (user_id IS NULL AND kind = 'relief_dispatch' AND created_at >= ?)
+                               ORDER BY id DESC LIMIT 30""", (user_id, since))
         booked = rows(conn, "SELECT DISTINCT route_id, origin_stop FROM bookings WHERE user_id=? AND status IN ('Booked','Waiting')",
                       (user_id,))
     live: list[dict] = []
