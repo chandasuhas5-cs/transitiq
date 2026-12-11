@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+backend/data/*.db*
+backend/data/gtfs/*.zip
+backend/data/gtfs/*.part
+.nicegui/
+.pytest_cache/
+.demo-accounts
